@@ -1,0 +1,74 @@
+name: btl_web_tuvanhai
+
+services:
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/html:/usr/share/nginx/html:ro
+    depends_on:
+      - nodered
+      - phpmyadmin
+    networks:
+      - webnet
+
+  nodered:
+    image: nodered/node-red:latest
+    container_name: nodered
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - ./nodered/data:/data
+    networks:
+      - webnet
+
+  mariadb:
+    image: mariadb:11
+    container_name: mariadb
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - MARIADB_ROOT_PASSWORD=DoiMatKhauRootManh@2026
+      - MARIADB_DATABASE=btl_web
+      - MARIADB_USER=haitv
+      - MARIADB_PASSWORD=DoiMatKhauUserManh@2026
+    volumes:
+      - ./mariadb/data:/var/lib/mysql
+    networks:
+      - webnet
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: phpmyadmin
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - PMA_HOST=mariadb
+      - PMA_ABSOLUTE_URI=https://pma.kura.id.vn/
+    depends_on:
+      - mariadb
+    networks:
+      - webnet
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=eyJhIjoiNDUxNThjZWMzMjdlZGRlMWE5ZTE5MDliZWFiZTllYmQiLCJ0IjoiYzg0MGVkNGMtMmZmYy00ZjMyLTliNGEtNGU2Y2RmYTIxZDg3IiwicyI6Ik9EWTBOamd4WTJFdE0yTXlNeTAwWVRRMkxXSXdOREF0TURkak4yUTNabVJoWkdGbSJ9
+    depends_on:
+      - nginx
+    networks:
+      - webnet
+
+networks:
+  webnet:
+    driver: bridge
